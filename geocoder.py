@@ -1,6 +1,10 @@
 import requests
+import os
 
-API_KEY = "a82677ff-e7ff-4082-bba8-73f61d122ecb"
+try:
+    from secret import YANDEX_API_KEY as API_KEY
+except ImportError:
+    API_KEY = os.environ.get("YANDEX_API_KEY", "")
 
 def get_coordinates(address):
     """ Принимает адрес (например, "Ленина, 22"). Возвращает (lat, lon) или (None, None), если не найдено."""

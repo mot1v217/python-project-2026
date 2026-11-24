@@ -1,5 +1,5 @@
 import pandas as pd
-import json
+import sqlite3
 import matplotlib
 matplotlib.use("Agg") # Будем сохранять в .png формате
 import matplotlib.pyplot as plt
@@ -13,11 +13,10 @@ import numpy as np
 не выбралось создание отдельного окна
 '''
 
-reports = pd.read_csv("data/reports.csv")
-
-with open("data/districts.json", encoding="utf-8") as f:
-    districts = json.load(f)
-districts_df = pd.DataFrame(districts)
+with sqlite3.connect("instance/app.db") as conn:
+    reports = pd.read_sql_query("SELECT * FROM reports", conn)
+    districts_df = pd.read_sql_query("SELECT * FROM districts", conn)
+    statuses_df = pd.read_sql_query("SELECT * FROM statuses", conn)
 
 merged = reports.merge(
     districts_df,
@@ -26,15 +25,11 @@ merged = reports.merge(
     how="left"
 )
 
-with open("data/statuses.json", encoding="utf-8") as f:
-    statuses = json.load(f)
-statuses_df = pd.DataFrame(statuses)
-
-statuses_df = statuses_df.rename(columns={"id": "status_id"})
+statuses_df = statuses_df.rename(columns={"id": "status_ref_id"})
 merged = merged.merge(
     statuses_df,
-    left_on="status",
-    right_on="status_id",
+    left_on="status_id",
+    right_on="status_ref_id",
     how="left"
 )
 '''

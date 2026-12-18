@@ -1,30 +1,147 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <title>Сообщение {{ report.id }}</title>
-</head>
-<body>
-    <h1>Сообщение №{{ report.id }}</h1>
-    <p><strong>Адрес:</strong> {{ report.address }}</p>
-    <p>
-        <img src="/static/{{ report.photo_path }}" alt="Фото" style="max-width: 400px;">
-    </p>
-    <p><strong>Статус:</strong> {{ report.status.status_name }}</p>
-    <p><strong>Дата:</strong> {{ report.date }}</p>
-    <p><strong>Округ:</strong> {{ report.district.name }}</p>
-    <p><strong>Комментарий:</strong> {{ report.comment }}</p>
-    <p><strong>Координаты:</strong> 
-    {% if report.lat and report.lon %}
-        {{ report.lat }}, {{ report.lon }}
-        <br>
-        <a href="https://yandex.ru/maps/?ll={{ report.lon }},{{ report.lat }}&z=17&pt={{ report.lon }},{{ report.lat }}" target="_blank">
-            📍 Открыть на карте
-        </a>
-    {% else %}
-        Не определены
+{% extends "base.html" %}
+{% block title %}Заявка № {{ report.id }} · Чистый город{% endblock %}
+{% block content %}
+{% set staff = current_user.is_authenticated and current_user.role in ['admin','employee'] %}
+{% set labels = {0:'Новая', 1:'В работе', 2:'Устранена', 3:'Отклонена'} %}
+{% set icons = {
+ 'pin':'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0 M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+ 'city':'M2 21h20M4 21V9h5m0 12V3h10v18M13 7h2m-2 4h2m-2 4h2m-2 6v-2h2v2',
+ 'date':'M3 5h18v16H3zM3 10h18M8 3v4m8-4v4',
+ 'user':'M4 21v-2a8 7 0 0 1 16 0v2M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+ 'open':'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
+ 'back':'M21 12H3m8-8-8 8 8 8',
+ '0':'M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z',
+ '1':'M20 4v5h-5M4 20v-5h5M20 9a8.5 8.5 0 0 0-16 0m0 6a8.5 8.5 0 0 0 16 0',
+ '2':'M3 12l6 6L21 5', '3':'M5 5l14 14M19 5 5 19'
+} %}
+{% macro icon(key) %}
+<svg class="rd-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ icons.get(key,'') }}"/></svg>
+{% endmacro %}
+{% macro field(key, title, value) %}
+<div class="rd-field">{{ icon(key) }}<div><dt>{{ title }}</dt><dd>{{ value }}</dd></div></div>
+{% endmacro %}
+
+<article class="rd">
+    <a class="rd-back" href="{{ url_for('index') }}#reports">{{ icon('back') }} К списку заявок</a>
+    <header class="rd-title">
+        <h1>Заявка № {{ report.id }}</h1>
+        <span class="status-badge status-{{ report.status_id }}">
+            {{ icon(report.status_id|string) }} {{ labels.get(report.status_id, 'Статус не указан') }}
+        </span>
+    </header>
+
+    <div class="rd-grid">
+        <section class="rd-card rd-media">
+            {% if report.photo_path %}
+            {% set photo = url_for('static', filename=report.photo_path) %}
+            <a class="rd-photo" href="{{ photo }}" target="_blank" rel="noopener" aria-label="Увеличить фотографию">
+                <img src="{{ photo }}" alt="Фото по адресу {{ report.address }}">
+                <span>{{ icon('open') }}</span>
+            </a>
+            <dialog id="rd-view" aria-label="Фотография заявки">
+                <button type="button" aria-label="Закрыть">×</button>
+                <img src="{{ photo }}" alt="{{ report.address }}">
+            </dialog>
+            {% else %}
+            <div class="rd-placeholder">Фотография отсутствует</div>
+            {% endif %}
+            <div class="rd-caption">
+                <h2>Комментарий заявителя</h2>
+                <p>{{ report.comment or 'Комментарий не добавлен' }}</p>
+            </div>
+        </section>
+
+        <section class="rd-card rd-details">
+            <h2>Информация о заявке</h2>
+            <dl>
+                {{ field('pin', 'Адрес', report.address) }}
+                {{ field('city', 'Округ', report.district.name if report.district else 'Не указан') }}
+                {{ field('date', 'Дата создания', report.date.strftime('%d.%m.%Y') if report.date else 'Не указана') }}
+                {% if staff or (current_user.is_authenticated and current_user.id == report.user_id) %}
+                    {{ field('user', 'Автор', report.author.login if report.author else 'Не указан') }}
+                {% endif %}
+                {{ field('user', 'Исполнитель', report.employee.login if report.employee else 'Не указан') }}
+            </dl>
+            {% if report.lat is not none and report.lon is not none %}
+            <a class="btn-primary" target="_blank" rel="noopener noreferrer"
+               href="https://yandex.ru/maps/?ll={{ report.lon }},{{ report.lat }}&amp;z=17&amp;pt={{ report.lon }},{{ report.lat }},pm2gnm">
+                {{ icon('pin') }} Открыть в Яндекс Картах
+            </a>
+            {% else %}
+            <p class="rd-muted">Координаты не определены</p>
+            {% endif %}
+        </section>
+    </div>
+
+    {% if staff and (report.status_id == 0 or (report.status_id == 1 and report.assigned_to in [none,current_user.id])) %}
+    <section class="rd-card rd-actions">
+        <h2>Обработка заявки</h2>
+        <form method="post" action="{{ url_for('change_report', report_id=report.id) }}">
+            <input type="hidden" name="token" value="{{ token }}">
+            {% if report.status_id == 1 and report.assigned_to == current_user.id %}
+            <button class="btn-primary" name="action" value="finish">Завершить работу</button>
+            {% else %}
+            <button class="btn-primary" name="action" value="take">Взять в работу</button>
+            {% endif %}
+        </form>
+        {% if report.status_id == 0 %}
+        <details>
+            <summary>Отклонить заявку</summary>
+            <form method="post" action="{{ url_for('change_report', report_id=report.id) }}">
+                <input type="hidden" name="token" value="{{ token }}">
+                <textarea name="reason" placeholder="Причина отклонения" aria-label="Причина отклонения" required maxlength="500"></textarea>
+                <button class="btn-primary" name="action" value="reject">Подтвердить отклонение</button>
+            </form>
+        </details>
+        {% endif %}
+    </section>
     {% endif %}
-</p>
-    <a href="/">← Назад к списку</a>
-</body>
-</html>
+
+    <section class="rd-card rd-history">
+        <h2>История обработки</h2>
+        <ol>
+            {% for event in report.history|sort(attribute='created_at',reverse=true) %}
+            <li>
+                <div>{{ event.action }}
+                    {% if staff and event.user %}<small>{{ event.user.login }}</small>{% endif %}
+                    {% if event.comment and (staff or (current_user.is_authenticated and current_user.id == report.user_id)) %}
+                    <small>{{ event.comment }}</small>
+                    {% endif %}
+                </div>
+                <time>{{ event.created_at.strftime('%d.%m.%Y, %H:%M') }}</time>
+            </li>
+            {% else %}
+                {% if report.resolved_date and report.status_id == 2 %}
+                <li>Нарушение устранено<time>{{ report.resolved_date.strftime('%d.%m.%Y') }}</time></li>
+                {% endif %}
+            {% endfor %}
+            {% if report.date and not (report.history|selectattr('action','equalto','Заявка создана')|list) %}
+            <li>Заявка создана<time>{{ report.date.strftime('%d.%m.%Y') }}</time></li>
+            {% elif not report.history and not report.date and not report.resolved_date %}
+            <li>История пока не записана</li>
+            {% endif %}
+        </ol>
+    </section>
+</article>
+<script>
+const viewer = document.querySelector('#rd-view');
+if (viewer && viewer.showModal) {
+    document.querySelector('.rd-photo').addEventListener('click', e => {
+        e.preventDefault();
+        viewer.showModal();
+    });
+    viewer.addEventListener('click', () => viewer.close());
+}
+const photo = document.querySelector('.rd-photo img');
+if (photo) {
+    function missingPhoto() {
+        const box = document.createElement('div');
+        box.className = 'rd-placeholder';
+        box.textContent = 'Фотография недоступна';
+        photo.parentElement.replaceWith(box);
+    }
+    photo.addEventListener('error', missingPhoto, {once:true});
+    if (photo.complete && !photo.naturalWidth) missingPhoto();
+}
+</script>
+{% endblock %}

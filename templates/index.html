@@ -1,32 +1,275 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <title>Чистый город</title>
-</head>
-<body>
-    <h1>Сообщения о граффити</h1>
-    <p>
-    <a href="/report/add" style="display:inline-block; padding:10px; background:green; color:white; text-decoration:none;">
-        + Добавить сообщение
+{% extends "base.html" %}
+
+{% block title %}{{ title }} — Чистый город{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+
+    <div>
+        <h1>{{ title }}</h1>
+        <p>{{ subtitle }}</p>
+    </div>
+
+    <a href="{{ url_for('add_report_form') }}" class="btn-primary">
+        <span>＋</span>
+        Создать заявку
     </a>
-</p>
-<p><a href="/export/reports.csv">📥 Скачать CSV</a></p>
-    <ul>
-        {% for r in reports %}
-    <li style="margin-bottom: 15px; display: flex; align-items: center; gap: 15px;">
-        <!-- Миниатюра -->
-        <img src="/static/{{ r.photo_path }}" alt="Фото" style="width: 80px; height: 80px; object-fit: cover; border-radius: 8px; border: 1px solid #ccc;">
-        
-        <!-- Текст -->
+
+</div>
+<div class="stats-grid">
+
+    <div class="stat-card stat-total">
+
+        <svg viewBox="0 0 24 24">
+            <rect x="4" y="4" width="16" height="18" rx="3"/>
+            <rect x="9" y="2" width="6" height="4" rx="1"/>
+            <path d="M8 11H16 M8 15H16 M8 19H13"/>
+        </svg>
+
         <div>
-            <a href="/report/{{ r.id }}" style="font-size: 18px; font-weight: bold;">{{ r.address }}</a><br>
-            <span>Округ: {{ r.district.name }}</span><br>
-            <span>Статус: <strong>{{ r.status.status_name }}</strong></span>
+            <h2>{{ total }}</h2>
+            <p>Всего</p>
         </div>
-    </li>
-{% endfor %}
-    </ul>
-    
-</body>
-</html>
+
+    </div>
+
+    <div class="stat-card stat-new">
+
+        <svg viewBox="0 0 24 24">
+            <path d="M12 2L15 9L22 10L17 15L18 22L12 18L6 22L7 15L2 10L9 9Z"/>
+        </svg>
+
+        <div>
+            <h2>{{ new }}</h2>
+            <p>Новые</p>
+        </div>
+
+    </div>
+
+    <div class="stat-card stat-progress">
+
+        <svg viewBox="0 0 24 24">
+            <path d="M20 7A9 9 0 0 0 4 8"/>
+            <path d="M20 3V8H15"/>
+            <path d="M4 17A9 9 0 0 0 20 16"/>
+            <path d="M4 21V16H9"/>
+        </svg>
+
+        <div>
+            <h2>{{ in_progress }}</h2>
+            <p>В работе</p>
+        </div>
+
+    </div>
+
+    <div class="stat-card stat-resolved">
+
+        <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M7 12L10 15L17 8"/>
+        </svg>
+
+        <div>
+            <h2>{{ resolved }}</h2>
+            <p>Устранены</p>
+        </div>
+
+    </div>
+
+</div>
+<section class="reports-panel" id="reports">
+
+    <form class="filters" method="GET"
+          action="{{ url_for(request.endpoint) }}">
+
+        <div class="search-box">
+
+            <svg viewBox="0 0 24 24">
+                <circle cx="10" cy="10" r="7"/>
+                <path d="M15 15L21 21"/>
+            </svg>
+
+            <input type="search"
+                   name="search"
+                   placeholder="Поиск по адресу или номеру заявки"
+                   value="{{ search }}">
+
+        </div>
+
+        <select name="district">
+
+            <option value="">Все округа</option>
+
+            {% for district in districts %}
+                <option value="{{ district.id }}"
+                        {% if district_id == district.id %}selected{% endif %}>
+                    {{ district.name }}
+                </option>
+            {% endfor %}
+
+        </select>
+
+        <select name="status">
+
+            <option value="">Все статусы</option>
+
+            {% for status in statuses %}
+                <option value="{{ status.id }}"
+                        {% if status_id == status.id %}selected{% endif %}>
+                    {{ status.status_name | capitalize }}
+                </option>
+            {% endfor %}
+
+        </select>
+
+        <input type="date"
+               name="date"
+               value="{{ selected_date }}">
+
+        <button type="submit" class="filter-button">
+            Найти
+        </button>
+
+        <a href="{{ url_for(request.endpoint) }}"
+           class="reset-button"
+           title="Сбросить фильтры">
+            ↻
+        </a>
+
+    </form>
+
+    <div class="table-wrapper">
+
+        <table class="reports-table">
+
+            <thead>
+                <tr>
+                    <th>№ заявки</th>
+                    <th>Фото</th>
+                    <th>Адрес</th>
+                    <th>Округ</th>
+                    <th>Дата создания</th>
+                    <th>Статус</th>
+                    <th></th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for report in reports %}
+
+                <tr class="report-row">
+
+                    <td class="report-number">
+                        № {{ report.id }}
+                    </td>
+
+                    <td>
+                        <a href="{{ url_for('report_detail',
+                                           report_id=report.id) }}">
+
+                            {% if report.photo_path %}
+                                <img class="report-photo"
+                                     src="{{ url_for('static',
+                                     filename=report.photo_path) }}"
+                                     alt="Фото заявки"
+                                     loading="lazy">
+                            {% else %}
+                                Нет фото
+                            {% endif %}
+
+                        </a>
+                    </td>
+
+                    <td>
+                        <a class="report-address"
+                           href="{{ url_for('report_detail',
+                                            report_id=report.id) }}">
+
+                            <svg viewBox="0 0 24 24">
+                                <path d="M20 10C20 16 12 22 12 22S4 16 4 10
+                                         A8 8 0 1 1 20 10Z"/>
+                                <circle cx="12" cy="10" r="3"/>
+                            </svg>
+
+                            {{ report.address }}
+
+                        </a>
+                    </td>
+
+                    <td>
+                        {{ report.district.name if report.district else "—" }}
+                    </td>
+
+                    <td>
+                        {{ report.date.strftime('%d.%m.%Y')
+                           if report.date else "—" }}
+                    </td>
+
+                    <td>
+
+                        <span class="status-badge status-{{ report.status_id }}">
+
+                            {% if report.status_id == 0 %}
+                                ☆ Новая
+                            {% elif report.status_id == 1 %}
+                                ↻ В работе
+                            {% elif report.status_id == 2 %}
+                                ✓ Устранена
+                            {% elif report.status_id == 3 %}
+                                ✕ Отклонена
+                            {% endif %}
+
+                        </span>
+
+                    </td>
+
+                    <td>
+                        <a class="details-button"
+                           href="{{ url_for('report_detail',
+                                            report_id=report.id) }}">
+                            ⋮
+                        </a>
+                    </td>
+
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="7" class="empty-state">
+
+                        <h3>Заявок не найдено</h3>
+
+                        <p>
+                            {% if request.endpoint == 'my_tasks' %}Возьмите заявку из общего списка или измените фильтры.{% else %}Создайте заявку или измените параметры поиска.{% endif %}
+                        </p>
+
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+<script>
+    const panel = document.querySelector("#reports");
+
+    panel.querySelectorAll('select, input[type="date"]').forEach(field => {
+        field.addEventListener("change", () => field.form.requestSubmit());
+    });
+
+    panel.querySelector("tbody").addEventListener("click", event => {
+        const row = event.target.closest(".report-row");
+        if (!row || event.target.closest("a, button, input, select")) return;
+        if (window.getSelection().toString()) return;
+        row.querySelector(".report-address").click();
+    });
+</script>
+{% endblock %}

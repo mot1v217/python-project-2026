@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Сотрудники · Чистый город{% endblock %}
+{% block content %}
+<header class="page-header"><div><h1>Сотрудники</h1><p>Управление доступом к обработке заявок</p></div></header>
+<div class="desk-grid team-grid">
+    <section class="desk">
+        <h2>Список сотрудников · {{ people|length }}</h2>
+        <p>При блокировке сотрудник теряет доступ. Его задачи и история сохраняются.</p>
+        {% for person in people %}
+        <form method="post" class="desk-row person">
+            <input type="hidden" name="token" value="{{ token }}">
+            <input type="hidden" name="employee_id" value="{{ person.id }}">
+            <div><strong>{{ person.login }}</strong><small>{{ 'Активен' if person.is_active else 'Заблокирован' }}</small></div>
+            {% if person.is_active %}
+                <button name="action" value="block" class="lock" onclick="return confirm('Закрыть доступ этому сотруднику? Его задачи останутся за ним.')">Заблокировать</button>
+            {% else %}
+                <button name="action" value="unblock">Разблокировать</button>
+            {% endif %}
+        </form>
+        {% else %}
+        <div class="desk-row">Пока ни одного сотрудника. Создайте первую учётную запись.</div>
+        {% endfor %}
+    </section>
+    <section class="desk">
+        <h2>Добавить сотрудника</h2>
+        <p>После первого входа сотрудник сможет сменить пароль в профиле.</p>
+        <form method="post" class="desk-form">
+            <input type="hidden" name="token" value="{{ token }}">
+            <label>Логин<input name="login" minlength="3" maxlength="50" required autocomplete="off" placeholder="От 3 до 50 символов"></label>
+            <label>Первый пароль<input type="password" name="password" minlength="8" required autocomplete="new-password" placeholder="Минимум 8 символов"></label>
+            <button name="action" value="create" class="btn-primary">Создать аккаунт</button>
+        </form>
+    </section>
+</div>
+{% endblock %}

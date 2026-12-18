@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/forms.css') }}">{% endblock %}
+{% block title %}Регистрация · Чистый город{% endblock %}
+{% block content %}
+<section class="cf cf-account">
+    <a class="cf-back" href="{{ url_for('index') }}">← К заявкам</a>
+    <div class="cf-card">
+        <div class="cf-mark"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 6 0 0 1 14 0v2M19 6v6m-3-3h6"/></svg></div>
+        <h1>Регистрация</h1>
+        <p>Создайте аккаунт жителя, чтобы сообщать о граффити и отслеживать статус заявок.</p>
+        <form method="post">
+            <input type="hidden" name="token" value="{{ token }}">
+            {% if error %}<div class="cf-error" role="alert">{{ error }}</div>{% endif %}
+            <label>Логин
+                <input name="login" autocomplete="username" value="{{ login }}" placeholder="От 3 до 50 символов" required minlength="3" maxlength="50">
+            </label>
+            <label>Пароль
+                <input id="password" name="password" type="password" autocomplete="new-password" placeholder="Не менее 8 символов" required minlength="8">
+            </label>
+            <label>Повторите пароль
+                <input id="repeat" name="confirm_password" type="password" autocomplete="new-password" required placeholder="Ещё раз тот же пароль">
+            </label>
+            <label class="cf-check"><input type="checkbox" id="reveal"> Показать пароли</label>
+            <button class="btn-primary">Создать аккаунт</button>
+        </form>
+        <p class="cf-foot">Уже есть аккаунт? <a href="{{ url_for('login') }}">Войти</a></p>
+    </div>
+</section>
+<script>
+const first = document.querySelector('#password'), second = document.querySelector('#repeat');
+document.querySelector('#reveal').onchange = e => {
+    first.type = second.type = e.target.checked ? 'text' : 'password';
+};
+for (const field of [first, second]) field.oninput = () => {
+    second.setCustomValidity(second.value && first.value !== second.value ? 'Пароли не совпадают' : '');
+};
+</script>
+{% endblock %}

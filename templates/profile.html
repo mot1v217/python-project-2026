@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Профиль · Чистый город{% endblock %}
+{% block content %}
+<header class="page-header"><h1>Профиль</h1></header>
+<div class="desk-grid">
+    <section class="desk">
+        <div class="identity">
+            <span>{{ current_user.login[0]|upper }}</span>
+            <div><h2>{{ current_user.login }}</h2>
+            {{ {'admin':'Администратор','employee':'Сотрудник','user':'Житель'}.get(current_user.role) }}</div>
+        </div>
+        <p>Дата регистрации · {{ current_user.created_at.strftime('%d.%m.%Y') if current_user.created_at else 'не указана' }}</p>
+        <a class="desk-row" href="{{ url_for('my_reports') }}">Отправлено заявок <strong>{{ sent }} →</strong></a>
+        <div class="desk-row">Из них устранено <strong>{{ resolved }}</strong></div>
+        {% if current_user.role in ['employee','admin'] %}
+        <a class="desk-row" href="{{ url_for('my_tasks', status=1) }}">Сейчас в работе <strong>{{ active }} →</strong></a>
+        <a class="desk-row" href="{{ url_for('my_tasks', status=2) }}">Завершено задач <strong>{{ done }} →</strong></a>
+        {% endif %}
+    </section>
+    <section class="desk">
+        <h2>Смена пароля</h2>
+        <form method="post" class="desk-form">
+            <input type="hidden" name="token" value="{{ token }}">
+            <label>Текущий пароль<input type="password" name="old_password" autocomplete="current-password" required></label>
+            <label>Новый пароль<input type="password" name="password" minlength="8" placeholder="Минимум 8 символов" autocomplete="new-password" required></label>
+            <label>Повторите новый пароль<input type="password" name="confirm_password" minlength="8" autocomplete="new-password" required></label>
+            <button class="btn-primary">Сменить пароль</button>
+        </form>
+    </section>
+</div>
+{% endblock %}

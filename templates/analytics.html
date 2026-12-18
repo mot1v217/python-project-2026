@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Аналитика · Чистый город{% endblock %}
+{% block content %}
+<header class="page-header">
+    <div><h1>Аналитика</h1><p>Всего заявок за всё время · {{ total }}</p></div>
+    <a class="btn-primary" href="{{ url_for('export_reports') }}">↓ Скачать CSV</a>
+</header>
+<div class="desk-grid">
+    {% for title, items in [('По округам', districts), ('По статусам', statuses)] %}
+    <section class="desk">
+        <h2>{{ title }}</h2>
+        {% for label, count in items %}
+            <div class="measure">
+                <div>{{ label }} <strong>{{ count }}</strong></div>
+                <progress aria-label="{{ label }}" value="{{ count }}" max="{{ total or 1 }}"></progress>
+            </div>
+        {% endfor %}
+    </section>
+    {% endfor %}
+</div>
+<section class="desk workload">
+    <h2>Нагрузка по сотрудникам</h2>
+    <p>Заявки сгруппированы по исполнителю и текущему статусу.</p>
+    <div class="table-wrapper">
+        <table>
+            <thead><tr><th>Исполнитель</th><th>В работе</th><th>Устранено</th></tr></thead>
+            <tbody>
+            {% for login, active, done in rows %}
+                <tr><td>{{ login }}</td><td>{{ active }}</td><td>{{ done }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

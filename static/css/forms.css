@@ -1,0 +1,51 @@
+.cf {max-width:1150px;margin:0 auto;color:var(--text)}
+.cf-back,.cf-foot a,.cf-bar a {font-weight:650;color:var(--primary)}
+.cf a:hover {text-decoration:underline}
+.cf-back {display:inline-block;margin-bottom:22px}
+.cf h1 {font-size:clamp(30px,3vw,40px);letter-spacing:-.035em;line-height:1.2}
+.cf p,.cf small {color:var(--text-secondary);line-height:1.55}
+.cf h1+p {margin:9px 0 26px;font-size:17px}
+.cf-card {min-width:0;padding:clamp(20px,2.2vw,34px);background:white;border:1px solid var(--border);border-radius:20px;box-shadow:0 4px 16px #14392006}
+.cf-account {max-width:520px;margin:3vh auto}
+.cf-mark {display:grid;place-items:center;width:58px;height:58px;border-radius:18px;background:#e1f4eb;margin-bottom:18px}
+.cf svg {width:28px;height:28px;fill:none;stroke:var(--primary);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.cf h2 {display:flex;align-items:center;gap:12px;font-size:23px;letter-spacing:-.02em;margin-bottom:22px}
+.cf label {display:block;font-weight:600;margin-bottom:20px}
+.cf small {font-weight:400;font-size:14px;overflow-wrap:anywhere}
+.cf label small {margin-left:6px}
+.cf label input:not([type=checkbox]),.cf select,.cf textarea {display:block;width:100%;margin-top:8px;border:1px solid #cedbd3;border-radius:10px;background:#fcfdfc;color:inherit;padding:13px 14px;font-size:16px;font-weight:400}
+.cf textarea {resize:vertical;line-height:1.5}
+.cf label:last-child {margin-bottom:0}
+.cf :is(input,textarea,select):focus-visible,.cf-drop:focus-within {outline:3px solid #bde5d0;outline-offset:1px;border-color:#267450}
+.cf .cf-check {display:flex;align-items:center;gap:9px;font-size:15px;font-weight:400;cursor:pointer}
+.cf-check input {width:18px;height:18px;accent-color:var(--primary)}
+.cf-account button {width:100%}
+.cf-foot {text-align:center;margin-top:20px}
+.cf-columns {display:grid;grid-template-columns:1.05fr 1fr;gap:22px}
+.cf-upload {display:flex;flex-direction:column;gap:12px}
+.cf-upload h2 {margin-bottom:10px}
+.cf-drop {position:relative;display:grid;place-items:center;flex:1;min-height:280px;border:2px dashed #aac7b8;border-radius:15px;background:#f2faf6;text-align:center;overflow:hidden}
+.cf-drop:hover {border-color:var(--primary);background:#e8f5ed}
+.cf-drop input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:2}
+.cf-prompt {display:grid;justify-items:center;gap:8px;padding:18px;color:var(--text-secondary)}
+.cf-prompt strong {font-size:19px;color:var(--primary)}
+.cf-prompt svg {width:52px;height:52px;background:#dcefe4;border-radius:50%;padding:12px;margin-bottom:8px}
+.cf-drop img {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#e6efe9}
+.cf-change {position:absolute;bottom:14px;right:14px;color:white;background:#0b3023dc;padding:9px 16px;border-radius:9px}
+.cf-bar {display:flex;gap:24px;align-items:center;justify-content:flex-end;margin-top:24px}
+.cf-bar p {margin-right:auto;max-width:460px;font-size:15px}
+.cf-error {background:#fff1ed;border:1px solid #efc3b4;padding:14px;border-radius:10px;margin-bottom:18px}
+.cf-error,.cf .cf-warning {color:#a1321d}
+.cf button:disabled {opacity:.65;cursor:wait}
+@media(max-width:1100px){
+    .cf-columns {grid-template-columns:1fr}
+    .cf-bar {flex-wrap:wrap}
+    .cf-bar p {flex-basis:100%}
+}
+@media(max-width:520px){
+    .cf-bar {gap:14px;justify-content:center}
+    .cf-bar button {width:100%;order:-1}
+    .cf-bar p {order:-2}
+    .cf h2 {font-size:20px}
+    .cf-drop {min-height:210px}
+}
